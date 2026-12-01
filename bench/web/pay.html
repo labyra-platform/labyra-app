@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Labyra Bench checkout</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root { --ink: #000; --paper: #fff; --rule: #e3e3e3; --bad: #b00020 }
+  * { box-sizing: border-box }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--paper); color: var(--ink);
+    font: 400 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; padding: 24px 16px }
+  main { width: 100%; max-width: 420px; display: grid; gap: 16px; text-align: center; justify-items: center }
+  .mark { font-weight: 600; font-size: 18px }
+  h1 { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em }
+  p { margin: 0 }
+  .ok { width: 56px; height: 56px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }
+  .bad { color: var(--bad) }
+  .small { font-size: 14px; border-top: 1px solid var(--rule); padding-top: 14px }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark">Labyra Bench</div>
+  <div id="state">
+    <h1>Opening secure checkout…</h1>
+    <p>The payment window opens over this page. Paddle processes the card and sends the receipt.</p>
+  </div>
+  <p class="small">Paddle.com is the merchant of record for Labyra Bench orders paid in USD.</p>
+</main>
+<script src="pay-config.js"></script>
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+<script>
+(function () {
+  var st = document.getElementById('state'), c = window.LB_PADDLE || {};
+  function show(h) { st.innerHTML = h; }
+  if (!/[?&]_ptxn=txn_[a-z0-9]+/.test(location.search)) { show('<h1>Nothing to pay here</h1><p>Open this page from "Upgrade" in Labyra Bench.</p>'); return; }
+  if (!c.token || !window.Paddle) { show('<h1 class="bad">Checkout is not available</h1><p>Please try again later.</p>'); return; }
+  if (c.env === 'sandbox') Paddle.Environment.set('sandbox');
+  Paddle.Initialize({
+    token: c.token,
+    eventCallback: function (e) {
+      if (e.name === 'checkout.completed') show('<svg class="ok" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M14.5 24.5l6.5 6.5 12.5-13"/></svg><h1>Payment received</h1><p>Your plan turns on in Labyra Bench within a minute. You can close this tab.</p>');
+      if (e.name === 'checkout.closed') show('<h1>Checkout closed</h1><p>Nothing was charged. Go back to Labyra Bench to try again.</p>');
+    }
+  });
+})();
+</script>
+</body>
+</html>

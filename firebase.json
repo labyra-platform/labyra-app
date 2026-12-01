@@ -21,6 +21,21 @@
         "cd $RESOURCE_DIR && pnpm install --frozen-lockfile=false",
         "cd $RESOURCE_DIR && pnpm build"
       ]
+    },
+    {
+      "source": "bench/functions",
+      "codebase": "bench",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "lib-test",
+        "test",
+        "*.local"
+      ],
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" install",
+        "npm --prefix \"$RESOURCE_DIR\" run build"
+      ]
     }
   ],
   "emulators": {
@@ -45,5 +60,34 @@
     },
     "singleProjectMode": true
   },
-  "// R171-0b": "Added functions deploy config (asia-southeast1 region set in code)"
+  "// R171-0b": "Added functions deploy config (asia-southeast1 region set in code)",
+  "hosting": [
+    {
+      "target": "bench",
+      "public": "bench/web",
+      "ignore": [
+        "**/.*"
+      ],
+      "headers": [
+        {
+          "source": "**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "no-referrer"
+            },
+            {
+              "key": "X-Frame-Options",
+              "value": "DENY"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "// bench-1": "Labyra Bench licensing: functions codebase 'bench' and hosting target 'bench' (sign-in page)."
 }

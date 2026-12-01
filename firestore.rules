@@ -498,6 +498,12 @@ service cloud.firestore {
       allow read, write: if isSignedIn() && request.auth.uid == uid;
     }
 
+    // Labyra Bench licensing (bench-1): accounts, orders and transfers are read and written only by the
+    // «bench» Cloud Function with the Admin SDK. No client access, not even to one's own account.
+    match /bench_accounts/{uid} { allow read, write: if false; }
+    match /bench_orders/{code} { allow read, write: if false; }
+    match /bench_tx/{txId} { allow read, write: if false; }
+
     // =====================================================
     // Default deny — MUST be last, at root scope. Anything not
     // explicitly matched above is denied.

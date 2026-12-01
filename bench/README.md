@@ -54,3 +54,24 @@ Phí Paddle: 5 % + 0,50 USD mỗi giao dịch. Trước khi bán thật, Paddle 
 | 8 | Deploy lại hàm và Hosting | `firebase deploy --only functions:bench,hosting:bench` |
 
 Chưa dùng Paddle: đặt `PADDLE_API_KEY` = `none` (vẫn phải tạo hai secret để deploy). Lúc đó nút trả bằng USD báo "Card payment is not open yet."
+
+## Tự cập nhật (bench-2, ADR-051)
+
+Bản cài trên máy người dùng tự hỏi `https://labyra-bench.web.app/update/` lúc mở và mỗi 12 giờ, tải các tệp đã đổi, rồi đề nghị «Khởi động lại để cập nhật». Danh sách tệp được ký bằng khoá cập nhật; launcher chỉ nhận chữ ký khớp với khoá công khai gắn sẵn.
+
+Một lần:
+
+| # | Việc | Lệnh |
+|---|---|---|
+| 1 | Tạo khoá cập nhật trong thư mục bạn giữ (không phải repo) | `cd /mnt/d/labyra-bench/secrets && node ~/labyra/labyra-app/bench/tools/make-update-key.mjs` |
+| 2 | Sao lưu `bench-update-key.pem` (trình quản lý mật khẩu, USB). Mất khoá thì các bản đã cài không tự cập nhật được nữa | |
+| 3 | Gửi dòng "Public key for the launcher" để gắn vào launcher (`main.updPub`) | |
+
+Mỗi bản mới:
+
+| # | Việc | Lệnh |
+|---|---|---|
+| 1 | Tạo danh sách tệp có chữ ký, chép bộ cài | `node bench/tools/publish-update.mjs --key /mnt/d/labyra-bench/secrets/bench-update-key.pem --zip Labyra_Bench_Windows_v2.88.61_khong_nguon.zip --platform windows-amd64 --installer Labyra_Bench_Windows_v2.88.61.exe` |
+| 2 | Đưa lên | `firebase deploy --only hosting:bench` |
+
+`bench/web/update/` và `bench/web/download/` do công cụ sinh ra, không đưa vào git. Bộ cài nằm ở `https://labyra-bench.web.app/download/Labyra_Bench_Windows.exe` (tên cố định).

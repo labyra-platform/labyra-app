@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "outDir": "lib-test", "rootDir": "." },
+  "include": ["src/core.ts", "src/api.ts", "src/store.ts", "test"]
+}

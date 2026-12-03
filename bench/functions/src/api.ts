@@ -11,7 +11,7 @@
  */
 import type { KeyObject } from 'node:crypto';
 import {
-  ORDER_DAYS, MAX_DEVICES, MAX_DEVICES_LIFETIME, activeDevices, applyOrder, effectivePlan, findCode, isPaidPlan, makeLicense, newAccount,
+  ORDER_DAYS, MAX_DEVICES, MAX_DEVICES_LIFETIME, activeDevices, applyOrder, betterPlan, effectivePlan, grantPlan, findCode, isPaidPlan, makeLicense, newAccount,
   newCode, newSecret, hashSecret, paddleSignatureOk, price, qrUrl, sameSecret, sepaySignatureOk, MONTHS, PLANS,
   type Account, type Currency, type Order, type Plan,
 } from './core.js';
@@ -126,6 +126,7 @@ async function license(c: { uid: string; email: string; mid: string; viaToken: b
   const replace = str(b.replace, 100);
   return d.store.tx(async (s) => {
     const a: Account = (await s.getAccount(c.uid)) || newAccount(c.email, now);
+    const grant = grantPlan(await s.getGrant(c.viaToken ? c.email : a.email), now); // read before any write (Firestore transactions)
     if (c.viaToken) a.email = c.email;
     if (c.viaToken && d.owners?.includes(c.email.toLowerCase())) { a.plan = 'nc'; a.lifetime = true; a.until = null; }
     let rt: string | undefined;
@@ -146,8 +147,11 @@ async function license(c: { uid: string; email: string; mid: string; viaToken: b
     // drop machines idle for long so the map stays small
     for (const [mid, x] of Object.entries(a.devices)) if (mid !== c.mid && now - x.lastSeen > 180 * 86_400_000) delete a.devices[mid];
     await s.putAccount(c.uid, a);
-    const plan: Plan = effectivePlan(a, now);
-    const lic = makeLicense({ uid: c.uid, email: a.email, plan, until: plan === 'free' ? null : a.until, mid: c.mid, beta: now < d.betaUntil, now }, d.key);
+    const own = effectivePlan(a, now);
+    // a grant is looked up at every licence (at most 12 h apart while online), never stored in the account: removing it ends it
+    const best = betterPlan({ plan: own, until: own === 'free' ? null : a.lifetime ? null : a.until }, grant);
+    const plan: Plan = best.plan;
+    const lic = makeLicense({ uid: c.uid, email: a.email, plan, until: plan === 'free' ? null : best.until, mid: c.mid, beta: now < d.betaUntil, now }, d.key);
     return ok({ license: lic, uid: c.uid, ...(rt ? { rt } : {}) });
   });
 }

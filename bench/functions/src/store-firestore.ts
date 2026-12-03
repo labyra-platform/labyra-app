@@ -3,13 +3,14 @@
  *   bench_accounts/{uid}   plan, until, devices (refresh secrets kept only as SHA-256)
  *   bench_orders/{code}    one payable order
  *   bench_tx/{sepayId}     every transfer SePay reported, with what was done with it
+ *   bench_grants/{email}   plans given by hand (the owner's students): plan, until 'YYYY-MM-DD', note. Typed in the console
  * Clients have no access to any of them (firestore.rules); only these functions read and write.
  */
 import { getFirestore, type Firestore, type Transaction } from 'firebase-admin/firestore';
-import type { Account, Order, Tx } from './core.js';
+import type { Account, Grant, Order, Tx } from './core.js';
 import type { Store, TxStore } from './store.js';
 
-const A = 'bench_accounts', O = 'bench_orders', T = 'bench_tx';
+const A = 'bench_accounts', O = 'bench_orders', T = 'bench_tx', G = 'bench_grants';
 
 function plain<T>(snap: FirebaseFirestore.DocumentSnapshot): T | null {
   return snap.exists ? (snap.data() as T) : null;
@@ -24,6 +25,7 @@ function inTx(db: Firestore, t: Transaction): TxStore {
     putOrder: async (o) => { t.set(db.collection(O).doc(o.code), o); },
     getTx: async (id) => plain<Tx>(await t.get(db.collection(T).doc(String(id)))),
     putTx: async (x) => { t.set(db.collection(T).doc(String(x.id)), x); },
+    getGrant: async (email) => (email ? plain<Grant>(await t.get(db.collection(G).doc(email.toLowerCase()))) : null),
   };
 }
 
@@ -41,6 +43,7 @@ export function firestoreStore(db: Firestore = defaultDb()): Store {
     putOrder: async (o) => { await db.collection(O).doc(o.code).set(o); },
     getTx: async (id) => plain<Tx>(await db.collection(T).doc(String(id)).get()),
     putTx: async (x) => { await db.collection(T).doc(String(x.id)).set(x); },
+    getGrant: async (email) => (email ? plain<Grant>(await db.collection(G).doc(email.toLowerCase()).get()) : null),
     tx: (fn) => db.runTransaction((t) => fn(inTx(db, t))),
     findPendingOrder: async (uid, plan, months, currency, now) => {
       const q = await db.collection(O).where('uid', '==', uid).where('status', '==', 'pending').get();

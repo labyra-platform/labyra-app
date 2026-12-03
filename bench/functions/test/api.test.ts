@@ -203,3 +203,36 @@ test('owner: lifetime Research licence from OWNER_EMAILS, up to 10 machines, una
   const other = readLicense(((await call('POST', '/license', { mid: 'urn:uuid:other-m1' }, { authorization: 'Bearer tok:u3:nguoi-khac@vi-du.vn' })).body as { license: string }).license);
   assert.equal(other.plan, 'free');
 });
+
+test('grants: plans given by hand in bench_grants (students), looked up at every licence', async () => {
+  const { call, store, tick } = setup();
+  const auth = { authorization: 'Bearer tok:sv1:Sinh-Vien@vi-du.vn' };
+  const lic = async (extra: Record<string, unknown> = {}, h: Record<string, string> = auth) =>
+    readLicense(((await call('POST', '/license', { mid: 'urn:uuid:sv-m1', ...extra }, h)).body as { license: string }).license);
+  assert.equal((await lic()).plan, 'free', 'no grant yet');
+  store.grants.set('sinh-vien@vi-du.vn', { note: 'nhóm' });                          // plan left out: Research
+  let p = await lic();
+  assert.equal(p.plan, 'nc'); assert.equal(p.until, null); assert.ok(p.features.includes('qe'));
+  assert.equal(store.dump().accounts.get('sv1')!.plan, 'free', 'the grant is not written into the account');
+  store.grants.set('sinh-vien@vi-du.vn', { plan: 'sv', until: '2027-06-30' });
+  p = await lic();
+  assert.equal(p.plan, 'sv'); assert.equal(p.until, Date.parse('2027-06-30T23:59:59+07:00'));
+  assert.ok(!p.features.includes('qe') && p.features.includes('spectra'));
+  store.grants.set('sinh-vien@vi-du.vn', { plan: 'nc', until: '30/06/2027' });        // a typo: nothing rather than for ever
+  assert.equal((await lic()).plan, 'free');
+  store.grants.set('sinh-vien@vi-du.vn', { plan: 'nc', until: '2027-04-10' });
+  const r = await call('POST', '/license', { mid: 'urn:uuid:sv-m1' }, auth);
+  const { rt } = r.body as { rt: string };
+  tick(20 * DAY);                                                                      // past the end: back to free at the next refresh
+  assert.equal((await lic({ uid: 'sv1', rt }, {})).plan, 'free');
+  store.grants.set('sinh-vien@vi-du.vn', { plan: 'nc' });
+  assert.equal((await lic()).plan, 'nc');
+  store.grants.delete('sinh-vien@vi-du.vn');                                           // removed: ends at the next licence
+  assert.equal((await lic()).plan, 'free');
+  // two machines, like any account
+  store.grants.set('sinh-vien@vi-du.vn', {});
+  assert.equal((await call('POST', '/license', { mid: 'urn:uuid:sv-m2' }, auth)).status, 200);
+  assert.equal((await call('POST', '/license', { mid: 'urn:uuid:sv-m3' }, auth)).status, 409);
+  // another account is not affected
+  assert.equal((await lic({ mid: 'urn:uuid:x-m1' }, { authorization: 'Bearer tok:x:khac@vi-du.vn' })).plan, 'free');
+});

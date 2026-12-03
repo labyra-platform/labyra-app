@@ -503,6 +503,7 @@ service cloud.firestore {
     match /bench_accounts/{uid} { allow read, write: if false; }
     match /bench_orders/{code} { allow read, write: if false; }
     match /bench_tx/{txId} { allow read, write: if false; }
+    match /bench_grants/{email} { allow read, write: if false; } // bench-3: plans given by hand, edited in the console
 
     // =====================================================
     // Default deny — MUST be last, at root scope. Anything not

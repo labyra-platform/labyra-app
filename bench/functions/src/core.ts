@@ -26,8 +26,8 @@ export type Plan = 'free' | PaidPlan;
 // What each plan opens. The client gates on these names, never on the plan name, so plans can be reshaped on the server.
 export const FEATURES: Record<Plan, string[]> = {
   free: ['library', 'plot.basic', 'structure.view'],
-  sv: ['library', 'plot.basic', 'plot.full', 'structure.view', 'spectra', 'ask'],
-  nc: ['library', 'plot.basic', 'plot.full', 'structure.view', 'spectra', 'ask', 'qe', 'qe.ssh'],
+  sv: ['library', 'plot.basic', 'plot.full', 'structure.view', 'structure.build', 'spectra', 'ask'],
+  nc: ['library', 'plot.basic', 'plot.full', 'structure.view', 'structure.build', 'spectra', 'ask', 'qe', 'qe.ssh'],
 };
 
 export interface Device { name: string; firstSeen: number; lastSeen: number; rtHash: string }

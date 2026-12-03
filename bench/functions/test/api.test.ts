@@ -218,6 +218,7 @@ test('grants: plans given by hand in bench_grants (students), looked up at every
   p = await lic();
   assert.equal(p.plan, 'sv'); assert.equal(p.until, Date.parse('2027-06-30T23:59:59+07:00'));
   assert.ok(!p.features.includes('qe') && p.features.includes('spectra'));
+  assert.ok(p.features.includes('structure.build'), 'bench-4: the structure builder is in the Student plan');
   store.grants.set('sinh-vien@vi-du.vn', { plan: 'nc', until: '30/06/2027' });        // a typo: nothing rather than for ever
   assert.equal((await lic()).plan, 'free');
   store.grants.set('sinh-vien@vi-du.vn', { plan: 'nc', until: '2027-04-10' });

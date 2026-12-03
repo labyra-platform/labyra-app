@@ -75,3 +75,16 @@ Mỗi bản mới:
 | 2 | Đưa lên | `firebase deploy --only hosting:bench` |
 
 `bench/web/update/` và `bench/web/download/` do công cụ sinh ra, không đưa vào git. Bộ cài nằm ở `https://labyra-bench.web.app/download/Labyra_Bench_Windows.exe` (tên cố định).
+
+## Cấp gói bằng tay (bench-3): sinh viên, người cộng tác
+
+Tài khoản Google có tên trong `bench_grants` được gói đó mà không cần trả tiền. Thêm, sửa, xoá ngay trong Firebase console, không cần deploy.
+
+| Trường | Kiểu | Giá trị |
+|---|---|---|
+| Document ID | | Email Google, viết thường (ví dụ `ten.sinhvien@hcmut.edu.vn`) |
+| `plan` | string | `nc` (Nghiên cứu, mặc định nếu bỏ trống) hoặc `sv` (Sinh viên) |
+| `until` | string | `YYYY-MM-DD`: hết ngày đó (giờ Việt Nam). Bỏ trống: không hết hạn. Gõ sai định dạng thì không được gì |
+| `note` | string | Ghi chú tuỳ ý (lớp, khoá) |
+
+Có hiệu lực ở lần cấp giấy phép kế tiếp: đăng nhập lại, hoặc tự gia hạn (mỗi 12 giờ khi có mạng). Xoá document thì gói hết ở lần gia hạn kế tiếp; máy không có mạng giữ giấy phép cũ tối đa 7 ngày. Gói tự trả tiền vẫn được tính nếu cao hơn. Mỗi tài khoản vẫn tối đa 2 máy.

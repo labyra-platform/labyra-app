@@ -56,6 +56,34 @@ export function newAccount(email: string, now: number): Account {
 export function isPaidPlan(p: unknown): p is PaidPlan { return p === 'sv' || p === 'nc'; }
 
 /** The plan in force now: a paid plan whose time has run out is free again; a lifetime plan never runs out. */
+/** A plan given by hand (bench_grants/{email}, typed in the Firebase console): the owner's students and the like.
+ *  Fields: plan 'sv' | 'nc' (default 'nc'); until 'YYYY-MM-DD' (to the end of that day, Vietnam time) or absent for no end. */
+export interface Grant { plan?: string; until?: string | number | null; note?: string }
+
+/** The plan and end a grant gives at `now`, or null when it gives nothing (expired, malformed). */
+export function grantPlan(g: Grant | null, now: number): { plan: PaidPlan; until: number | null } | null {
+  if (!g) return null;
+  const plan: PaidPlan = g.plan === 'sv' ? 'sv' : 'nc';
+  let until: number | null = null;
+  if (typeof g.until === 'number') until = g.until;
+  else if (typeof g.until === 'string' && g.until.trim()) {
+    const s = g.until.trim();
+    until = /^\d{4}-\d{2}-\d{2}$/.test(s) ? Date.parse(s + 'T23:59:59+07:00') : Date.parse(s);
+    if (!Number.isFinite(until)) return null; // a typo must not become «for ever»
+  }
+  if (until !== null && until <= now) return null;
+  return { plan, until };
+}
+
+const RANK: Record<Plan, number> = { free: 0, sv: 1, nc: 2 };
+/** The better of two plans; on a tie the later end (null = no end). */
+export function betterPlan(a: { plan: Plan; until: number | null }, b: { plan: Plan; until: number | null } | null) {
+  if (!b) return a;
+  if (RANK[b.plan] !== RANK[a.plan]) return RANK[b.plan] > RANK[a.plan] ? b : a;
+  if (a.until === null || b.until === null) return { plan: a.plan, until: null };
+  return a.until >= b.until ? a : b;
+}
+
 export function effectivePlan(a: Account | null, now: number): Plan {
   if (a && a.lifetime && a.plan !== 'free') return a.plan;
   if (!a || a.plan === 'free' || a.until === null || a.until <= now) return 'free';

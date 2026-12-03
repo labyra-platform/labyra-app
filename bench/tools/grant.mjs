@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 const PROJECT = process.env.BENCH_PROJECT || 'labyra-app-dev';
 const COL = 'bench_grants';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const out = (line) => process.stdout.write(line + '\n'); // the repository allows console only in logger.ts
 
 export function parse(argv) {
   const [cmd, ...rest] = argv;
@@ -52,8 +53,8 @@ export function docFor(o) {
 async function main() {
   const o = parse(process.argv.slice(2));
   if (o.cmd === 'add' && o.dry) {
-    for (const e of o.emails) console.log(`${COL}/${e}  ${JSON.stringify(docFor(o))}`);
-    console.log(`(dry run: ${o.emails.length} not written)`);
+    for (const e of o.emails) out(`${COL}/${e}  ${JSON.stringify(docFor(o))}`);
+    out(`(dry run: ${o.emails.length} not written)`);
     return;
   }
   const require = createRequire(new URL('../functions/package.json', import.meta.url)); // firebase-admin of bench/functions
@@ -63,26 +64,26 @@ async function main() {
   const db = getFirestore();
   if (o.cmd === 'list') {
     const snap = await db.collection(COL).get();
-    const rows = snap.docs.map((d) => ({ email: d.id, ...d.data() })).sort((a, b) => a.email.localeCompare(b.email));
-    for (const r of rows) console.log(`${r.email}\t${r.plan || 'nc'}\t${r.until || 'không hết hạn'}\t${r.note || ''}`);
-    console.log(`Tổng: ${rows.length}`);
+    const rows = snap.docs.map((d) => ({ email: d.id, ...d.data() })).toSorted((a, b) => a.email.localeCompare(b.email));
+    for (const r of rows) out(`${r.email}\t${r.plan || 'nc'}\t${r.until || 'không hết hạn'}\t${r.note || ''}`);
+    out(`Tổng: ${rows.length}`);
   } else if (o.cmd === 'add') {
     const batch = db.batch();
     for (const e of o.emails) batch.set(db.collection(COL).doc(e), { ...docFor(o), ...(o.until ? {} : { until: FieldValue.delete() }), addedAt: new Date().toISOString() }, { merge: true });
     await batch.commit();
-    console.log(`Đã cấp gói ${docFor(o).plan}${o.until ? ' đến hết ' + o.until : ', không hết hạn'} cho ${o.emails.length} tài khoản.`);
+    out(`Đã cấp gói ${docFor(o).plan}${o.until ? ' đến hết ' + o.until : ', không hết hạn'} cho ${o.emails.length} tài khoản.`);
   } else {
     const batch = db.batch();
     for (const e of o.emails) batch.delete(db.collection(COL).doc(e));
     await batch.commit();
-    console.log(`Đã xoá ${o.emails.length} tài khoản khỏi danh sách.`);
+    out(`Đã xoá ${o.emails.length} tài khoản khỏi danh sách.`);
   }
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
   main().catch((e) => {
     const m = String(e && e.message || e);
-    console.error('grant: ' + m + (/credential|default credentials|invalid_grant|PERMISSION_DENIED|7 /i.test(m) ? '\nChạy một lần: gcloud auth application-default login (bằng tài khoản chủ dự án)' : ''));
+    process.stderr.write('grant: ' + m + (/credential|default credentials|invalid_grant|PERMISSION_DENIED|7 /i.test(m) ? '\nChạy một lần: gcloud auth application-default login (bằng tài khoản chủ dự án)' : '') + '\n');
     process.exit(1);
   });
 }

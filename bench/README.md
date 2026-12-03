@@ -88,3 +88,15 @@ Tài khoản Google có tên trong `bench_grants` được gói đó mà không 
 | `note` | string | Ghi chú tuỳ ý (lớp, khoá) |
 
 Có hiệu lực ở lần cấp giấy phép kế tiếp: đăng nhập lại, hoặc tự gia hạn (mỗi 12 giờ khi có mạng). Xoá document thì gói hết ở lần gia hạn kế tiếp; máy không có mạng giữ giấy phép cũ tối đa 7 ngày. Gói tự trả tiền vẫn được tính nếu cao hơn. Mỗi tài khoản vẫn tối đa 2 máy.
+
+Từ dòng lệnh (WSL), nhanh hơn khi thêm nhiều người:
+
+| # | Việc | Lệnh |
+|---|---|---|
+| 1 | Cấp quyền cho máy (một lần) | `gcloud auth application-default login` (chọn tài khoản chủ dự án), rồi `gcloud auth application-default set-quota-project labyra-app-dev` |
+| 2 | Thêm vài người | `node bench/tools/grant.mjs add a@hcmut.edu.vn b@gmail.com --note "K25"` |
+| 3 | Thêm cả danh sách | `node bench/tools/grant.mjs add --file sinhvien.txt --until 2027-06-30` (mỗi dòng một email) |
+| 4 | Xem | `node bench/tools/grant.mjs list` |
+| 5 | Xoá | `node bench/tools/grant.mjs remove a@hcmut.edu.vn` |
+
+Thêm `--plan sv` để chỉ cấp gói Sinh viên, `--dry` để xem trước mà không ghi. Cần `bench/functions/node_modules` (có sau lần deploy đầu, hoặc `cd bench/functions && npm install`).
